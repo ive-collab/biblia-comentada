@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Biblia Comentada",
+  "short_name": "Biblia",
+  "description": "Génesis con el comentario de Colunga y García Cordero.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f0",
+  "theme_color": "#263f38",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
