@@ -1,16 +1,10 @@
-const prefix = 'biblia-comentada:' + self.registration.scope + ':';
-const cacheName = prefix + 'genesis-v1';
-const assets = ['./index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
-});
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key))
-  )).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
-  const key = event.request.mode === 'navigate' ? new URL('./index.html', self.registration.scope).href : event.request;
-  event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(key)) || fetch(event.request)));
-});
+importScripts('./archivos.js')
+const prefix='biblia-comentada:'+self.registration.scope+':',name=prefix+'73-v2'
+self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
+self.addEventListener('fetch',e=>{
+ const r=e.request
+ if(r.method!=='GET'||!r.url.startsWith(self.registration.scope))return
+ const k=r.mode==='navigate'&&!new URL(r.url).pathname.toLowerCase().endsWith('.pdf')?'./index.html':r
+ e.respondWith(caches.open(name).then(async c=>(await c.match(k))||fetch(r)))
+})
