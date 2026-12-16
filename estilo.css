@@ -66,3 +66,16 @@ section>a{display:inline-block;font:500 13px system-ui;margin:0 0 14px}
 section>h2{margin-bottom:10px}
 article+article .tools{background:var(--paper)}
 @media(max-width:760px){article>.over{margin-top:18px}.tools button{font-size:12px}}
+.dual article{min-width:0;min-height:0}
+.dual .tools{font-size:13px}
+.dual h1{font-size:30px}
+.dual h3{margin:14px 0 4px}
+.dual article>a{display:block;font-size:13px;margin-bottom:14px}
+@media(max-width:760px){
+main.dual{display:grid;grid-template-rows:43% 57%;grid-template-columns:100%}
+.dual article+article{border:0;border-top:3px double var(--gold)}
+.dual article>.over{margin:10px 0 4px}
+.dual h1{display:none}
+.dual .tools{margin:0;padding:2px 0}
+.dual .tools button{padding:6px 5px}
+}

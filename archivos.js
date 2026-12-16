@@ -1,1 +1,1 @@
-const files=["lectura.js", "index.html", "icon-192.png", "pasaje.js", "comentarios.js", "icon-180.png", "Biblia Comentada - Nacar, Colunga, Cordero, Arnaldich, de Tuya, Turrado y Etchevarne.pdf", "estilo.css", "lector.js", "manifest.webmanifest", "icon-512.png", "archivos.js"]
+const files=["lectura.js", "index.html", "icon-192.png", "comentarios.js", "icon-180.png", "Biblia Comentada - Nacar, Colunga, Cordero, Arnaldich, de Tuya, Turrado y Etchevarne.pdf", "estilo.css", "lector.js", "manifest.webmanifest", "icon-512.png", "archivos.js"]
