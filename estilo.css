@@ -79,3 +79,6 @@ main.dual{display:grid;grid-template-rows:43% 57%;grid-template-columns:100%}
 .dual .tools{margin:0;padding:2px 0}
 .dual .tools button{padding:6px 5px}
 }
+#panel .item[aria-current=true]{background:var(--tint);box-shadow:inset 3px 0 var(--gold);padding-left:12px}
+#tabs .backResults{color:var(--gold);font-size:13px}
+@media(max-width:600px){#tabs:has(.backResults){flex-wrap:wrap;gap:0}#tabs .backResults{width:100%;padding:5px}}

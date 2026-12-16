@@ -171,6 +171,7 @@ function render(s,coords){
  $('tabs').replaceChildren()
  if(normal)modes.forEach((t,i)=>$('tabs').append(btn(t,()=>go(b,c,v,i),null,m===i)))
  else $('tabs').append(btn('Índice de estudio',study),btn('Abrir lectura',()=>go(Math.max(0,b),1,0,0)))
+ if(lastSearch)$('tabs').prepend(btn('‹ Volver a resultados',reopenResults,'backResults'))
  pages.replaceChildren();pages.classList.toggle('dual',normal&&m===1)
  const note=()=>edit(b,c,v),left=el('article'),right=el('article')
  if(normal&&(m===0||m===1)){
@@ -269,13 +270,29 @@ function study(){
  extra.forEach(([,t],i)=>p.append(btn(t,()=>go(-1,i),'item')))
  p.append(el('h3','Fuente única'),el('p','Biblia Comentada · Texto de la Nácar-Colunga. Adaptación pedagógica de Carlos Etchevarne. El prólogo explica los retoques de los comentaristas.'),el('p','La separación del texto y del comentario es automática. Algunos versículos aparecen agrupados o en el contexto de otro capítulo.'))
 }
-let delay,cache
+let delay,cache,lastSearch
+function reopenResults(){
+ if(!lastSearch)return search()
+ const {input,select,out,top,hit}=lastSearch
+ modal('Buscar').append(input,select,out)
+ hit.focus({preventScroll:true})
+ box.scrollTop=top
+}
 function search(value='',scope=0){
  const p=modal('Buscar'),input=el('input'),select=el('select'),out=el('div')
  input.type='search';input.placeholder='Jn 3,16 · Salmo 22 · misericordia';input.value=value;input.setAttribute('aria-label','Referencia o palabras')
  ;['Toda la obra','Texto bíblico','Comentario y notas'].forEach(t=>select.add(new Option(t)));select.selectedIndex=scope
  select.setAttribute('aria-label','Dónde buscar');p.append(input,select,out)
+ out.addEventListener('click',event=>{
+  const hit=event.target.closest('.item,.primary')
+  if(!hit)return
+  if(lastSearch)lastSearch.hit.removeAttribute('aria-current')
+  hit.setAttribute('aria-current','true')
+  lastSearch={input,select,out,hit,top:box.scrollTop}
+ },true)
  function run(){
+  lastSearch=null
+  document.querySelector('.backResults')?.remove()
   clearTimeout(delay);out.replaceChildren()
   const q=norm(input.value.trim());if(!q)return
   const r=passage(q)
@@ -378,13 +395,13 @@ let offline=location.protocol==='file:'?'Lectura local. Conserva todos los archi
 if(location.protocol!=='file:'){
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(async reg=>{
   const list=await caches.keys()
-  offline=list.includes('biblia-comentada:'+reg.scope+':lectura-v2')?'Los 73 libros y el comentario están disponibles sin conexión.':'Actualización pendiente.'
+  offline=list.includes('biblia-comentada:'+reg.scope+':lectura-v3')?'Los 73 libros y el comentario están disponibles sin conexión.':'Actualización pendiente.'
  }).catch(()=>offline='No se pudo preparar el acceso sin conexión.')
  else offline='Para instalar la aplicación usa HTTPS o localhost.'
 }
 const icons=['M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21','M17 17L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10','M2 8L12 3L22 8L12 13Z M6 11V17Q12 22 18 17V11 M22 8V16','M6 3H18V21L12 16L6 21Z','M3 7H7M11 7H21M3 17H13M17 17H21M11 7A2 2 0 1 1 7 7A2 2 0 1 1 11 7M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17']
 ;['Biblia','Buscar','Estudio','Guardados','Ajustes'].forEach((t,i)=>{
- const x=btn('',[library,()=>search(),study,saved,settings][i])
+ const x=btn('',[library,reopenResults,study,saved,settings][i])
  x.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>';x.append(t);$('nav').append(x)
 })
 $('font').onclick=settings;$('place').onclick=()=>chapters(state.b)
