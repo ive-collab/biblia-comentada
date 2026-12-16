@@ -121,6 +121,87 @@ for(let b=0;b<D.length;b++)for(let c=1;c<D[b].length;c++){
 }
 function reading(b,c,v){return V[b][c-1][v-1]||''}
 function quotation(ids,b,c,v){return byVerse.get(key(b,c,v))}
+// Endnotes follow the passages they annotate. Keep each consecutive block together.
+const noteGroups=[],noteLines=new Set(),noteAt=new Map()
+function indexNotes(){
+ let pending=[]
+ function flush(){
+  if(!pending.length)return
+  const text=pending.map(x=>x.text).join(' ')
+  const markers=[...text.matchAll(/(?:^|[—–]|\s-\s)\s*(\d{1,3})\s*[.)]?\s*(?=[^\d]|\d[ \w])/gu)]
+  if(markers.length===1&&text.length>90){
+   let last=+markers[0][1]
+   for(const m of text.matchAll(/\s+(\d{1,3})[.)]?\s+(?=[\p{L}¿¡“«0-9])/gu)){
+    if(+m[1]>last&&+m[1]<=last+3&&m.index>markers.at(-1).index+5){
+     markers.push(m);last=+m[1]
+    }
+   }
+  }
+  const entries=new Map()
+  markers.forEach((m,i)=>{
+   const number=Number(m[1]),body=text.slice(m.index+m[0].length,markers[i+1]?.index).trim()
+   if(number&&body&&!entries.has(number))entries.set(number,body)
+  })
+  if(entries.size&&text.length>5&&!/^\d+[. ]*$/.test(text)){
+   const {id,i}=pending[0]
+   const group={id,i,entries,text}
+   noteGroups.push(group)
+   for(const row of pending)noteLines.add(row.id+'.'+row.i)
+  }
+  pending=[]
+ }
+ S.forEach(([,heading,ps],id)=>{
+  ps.forEach((line,i)=>{
+   const text=line.slice(1)
+   if(line[0]==='n'||(/^(?:1[ .]|—)/.test(text)&&/—\s*\d{1,3}\s/.test(text)&&!biblical.has(id+'.'+i))){
+    pending.push({id,i,text})
+   }else flush()
+  })
+ })
+ flush()
+ let cursor=0
+ S.forEach(([,heading,ps],id)=>ps.forEach((line,i)=>{
+  while(cursor<noteGroups.length&&(noteGroups[cursor].id<id||noteGroups[cursor].id===id&&noteGroups[cursor].i<i))cursor++
+  const group=noteGroups[cursor]
+  if(group&&owners[group.id]===owners[id]&&S[group.id][0]-S[id][0]<90&&!noteLines.has(id+'.'+i)&&!biblical.has(id+'.'+i)&&line[0]!=='n')noteAt.set(id+'.'+i,group)
+ }))
+}
+indexNotes()
+function openFootnote(n,group,origin){
+ const p=modal('Nota '+n)
+ const body=group?.entries.get(n)
+ if(body){
+  const para=el('p',null,'para')
+  rich(para,body);p.append(para)
+ }else{
+  p.append(el('p','No se ha identificado una nota independiente para este número.'))
+  if(group){const details=el('details');details.append(el('summary','Consultar el bloque de notas'),el('p',group.text,'para n'));p.append(details)}
+ }
+ p.append(btn('Volver al texto',()=>box.close(),'primary'))
+ box.addEventListener('close',()=>{if(origin.isConnected)origin.focus({preventScroll:true})},{once:true})
+}
+function annotated(p,t,id,i){
+ const k=id+'.'+i,group=noteAt.get(k)
+ if(!group&&/^\d{1,3}\.?$/.test(t)&&!noteLines.has(k)){
+  const next=noteGroups.find(g=>g.id>=id&&owners[g.id]===owners[id])
+  const n=parseInt(t,10)
+  if(next?.entries.has(n)){p.append(btn('Nota '+n,e=>openFootnote(n,next,e.currentTarget),'ref'));return}
+ }
+ if(noteLines.has(k)||biblical.has(k))return rich(p,t)
+ let last=0
+ for(const m of t.matchAll(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+|(?<=[\p{L}”»)])\d{1,3}(?=[.,;:\s]|$)/gu)){
+  const n=Number(m[0].normalize('NFKC'))
+  if(!n||(/^\d/.test(m[0])&&(!group?.entries.has(n)||/[A-ZÁÉÍÓÚ][a-z]{0,4}$/.test(t.slice(0,m.index))&&/[:,]\d/.test(t.slice(m.index+m[0].length,m.index+m[0].length+2)))))continue
+  rich(p,t.slice(last,m.index))
+  const link=btn(n,()=>openFootnote(n,group,link),'footnote')
+  if(!group?.entries.has(n))link.classList.add('unresolved')
+  link.title=group?.entries.has(n)?'Leer nota '+n:'Nota '+n+' sin correspondencia segura'
+  link.setAttribute('aria-label',link.title);link.setAttribute('aria-haspopup','dialog')
+  p.append(link);last=m.index+m[0].length
+ }
+ rich(p,t.slice(last))
+}
+
 function remember(){
  if(!state)return
  const coords=[...pages.children].map(a=>a.scrollTop)
@@ -203,6 +284,19 @@ function render(s,coords){
  if(m!==0||!normal){
   pages.append(right);right.append(el('div','Comentario · Biblia Comentada','over'),el('h1',title))
   const bar=el('div',null,'tools');bar.append(btn('Secciones',()=>sections(ids)))
+  const groups=noteGroups.filter(g=>ids.includes(g.id))
+  if(groups.length)bar.append(btn('Notas',()=>{
+   const list=modal('Notas · '+ref(b,c))
+   for(const group of groups){
+    if(groups.length>1)list.append(el('h3',S[group.id][1]))
+    for(const [num,body] of group.entries){
+     const item=el('div',null,'item')
+     item.append(el('strong','Nota '+num),el('p',body,'para n'))
+     list.append(item)
+    }
+   }
+   list.append(btn('Volver al texto',()=>box.close(),'primary'))
+  }))
   if(normal){
    bar.append(btn(v?'Leer v. '+v:'Versículos',()=>v?go(b,c,v,0):verses(b,c)),btn(marks[key(b,c,v)]?'Mi nota':'Guardar',note))
    if(v&&focus==null)bar.append(el('small','Comentario del capítulo'))
@@ -215,7 +309,7 @@ function render(s,coords){
    sec.append(el('h2',t))
    ps.forEach((line,i)=>{
     if(m===1&&biblical.has(id+'.'+i))return
-    const x=el('p',null,'para '+line[0]);x.id='p'+id+'-'+i;rich(x,line.slice(1));sec.append(x)
+    const x=el('p',null,'para '+line[0]);x.id='p'+id+'-'+i;annotated(x,line.slice(1),id,i);sec.append(x)
    })
    right.append(sec)
   }
@@ -395,7 +489,7 @@ let offline=location.protocol==='file:'?'Lectura local. Conserva todos los archi
 if(location.protocol!=='file:'){
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(async reg=>{
   const list=await caches.keys()
-  offline=list.includes('biblia-comentada:'+reg.scope+':lectura-v3')?'Los 73 libros y el comentario están disponibles sin conexión.':'Actualización pendiente.'
+  offline=list.includes('biblia-comentada:'+reg.scope+':lectura-v4')?'Los 73 libros y el comentario están disponibles sin conexión.':'Actualización pendiente.'
  }).catch(()=>offline='No se pudo preparar el acceso sin conexión.')
  else offline='Para instalar la aplicación usa HTTPS o localhost.'
 }

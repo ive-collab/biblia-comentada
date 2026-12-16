@@ -82,3 +82,7 @@ main.dual{display:grid;grid-template-rows:43% 57%;grid-template-columns:100%}
 #panel .item[aria-current=true]{background:var(--tint);box-shadow:inset 3px 0 var(--gold);padding-left:12px}
 #tabs .backResults{color:var(--gold);font-size:13px}
 @media(max-width:600px){#tabs:has(.backResults){flex-wrap:wrap;gap:0}#tabs .backResults{width:100%;padding:5px}}
+.footnote{display:inline-block;font:650 .74em/1.35 system-ui;vertical-align:super;color:var(--green);background:var(--tint);padding:0 .28em;margin-inline:.1em;border-radius:4px;text-decoration:underline;text-underline-offset:2px}
+.footnote:hover,.footnote:focus-visible{color:var(--paper);background:var(--green)}
+.footnote.unresolved{text-decoration-style:dotted;color:var(--gold)}
+#panel summary{cursor:pointer;margin-bottom:12px}
