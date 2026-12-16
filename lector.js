@@ -160,7 +160,6 @@ function arrows(b,c){
  if(b<0?c<extra.length-1:b<72||c<V[b].length)r.append(btn('Siguiente ›',()=>jump(b,c,1)))
  return r
 }
-function cite(p){const a=el('a','PDF · p. '+p);a.href=encodeURI(pdf)+'#page='+p;a.target='_blank';a.rel='noopener';return a}
 function render(s,coords){
  state=s
  const {b,c,v,m,j,para}=s,normal=b>=0&&c>0,title=ref(b,c,v),ids=range(b,c)
@@ -185,13 +184,13 @@ function render(s,coords){
   else actions.append(btn('Introducción',()=>go(b,0)),btn('Guardar',note))
   left.append(actions)
   const versesHere=V[b][c-1]
-  if(versesHere.filter(Boolean).length<versesHere.length)left.append(el('small','Algunos números aparecen agrupados o no se distinguen en el PDF. Consulta el original para cotejarlos.'))
+  if(versesHere.filter(Boolean).length<versesHere.length)left.append(el('small','Algunos versículos aparecen agrupados o sin numeración independiente.'))
   versesHere.forEach((t,i)=>{
    const n=i+1,k=key(b,c,n),mark=marks[k]
    const link=byVerse.get(k)
    if(i===0||link[0]!==byVerse.get(key(b,c,i))?.[0]){
     const [page,heading]=S[link[0]]
-    left.append(el('h3',heading),cite(page))
+    left.append(el('h3',heading))
    }
    const x=btn('',()=>{if(v===n)note();else go(b,c,n,1)},'verse')
    x.id='v'+n;x.setAttribute('aria-current',n===v);x.append(el('sup',(mark?'◆ ':'')+n),reading(b,c,n))
@@ -205,10 +204,6 @@ function render(s,coords){
   const bar=el('div',null,'tools');bar.append(btn('Secciones',()=>sections(ids)))
   if(normal){
    bar.append(btn(v?'Leer v. '+v:'Versículos',()=>v?go(b,c,v,0):verses(b,c)),btn(marks[key(b,c,v)]?'Mi nota':'Guardar',note))
-   if(quote)bar.append(btn('Cita del PDF',()=>{
-    const [id,i]=quote,p=modal('Biblia Comentada · '+ref(b,c,v))
-    p.append(el('h2',S[id][1]),cite(S[id][0]),el('p',S[id][2][i].slice(1),'para'),btn('Ver en contexto',()=>go(b,c,v,2,id,i),'primary'))
-   }))
    if(v&&focus==null)bar.append(el('small','Comentario del capítulo'))
   }
   right.append(bar)
@@ -216,7 +211,7 @@ function render(s,coords){
   for(const id of ids){
    const [p,t,ps]=S[id],sec=el('section',null,id===focus?'sel':'');sec.id='s'+id
 
-   sec.append(el('h2',t),cite(p))
+   sec.append(el('h2',t))
    ps.forEach((line,i)=>{
     if(m===1&&biblical.has(id+'.'+i))return
     const x=el('p',null,'para '+line[0]);x.id='p'+id+'-'+i;rich(x,line.slice(1));sec.append(x)
@@ -238,7 +233,7 @@ function render(s,coords){
 }
 function sections(ids){
  const p=modal('Secciones del comentario')
- ids.forEach(i=>p.append(btn(S[i][1]+' · p. '+S[i][0],()=>go(state.b,state.c,state.v,2,i),'item')))
+ ids.forEach(i=>p.append(btn(S[i][1],()=>go(state.b,state.c,state.v,2,i),'item')))
 }
 function library(){
  const p=modal('Biblia · 73 libros')
@@ -272,7 +267,7 @@ function study(){
  for(const t of ['Alianza','Creación','Fe','Oración','Misericordia','Resurrección','Sabiduría'])p.append(btn(t,()=>search(t,2)))
  p.append(el('h3','Introducciones y tomos'))
  extra.forEach(([,t],i)=>p.append(btn(t,()=>go(-1,i),'item')))
- p.append(el('h3','Fuente única'),el('p','Biblia Comentada · Texto de la Nácar-Colunga. Adaptación pedagógica de Carlos Etchevarne. El prólogo explica los retoques de los comentaristas.'),cite(8),el('p','La separación del texto y del comentario es automática. Algunos versículos aparecen agrupados o en el contexto de otro capítulo. Consulta el PDF para comprobar la transcripción y la numeración.'))
+ p.append(el('h3','Fuente única'),el('p','Biblia Comentada · Texto de la Nácar-Colunga. Adaptación pedagógica de Carlos Etchevarne. El prólogo explica los retoques de los comentaristas.'),el('p','La separación del texto y del comentario es automática. Algunos versículos aparecen agrupados o en el contexto de otro capítulo.'))
 }
 let delay,cache
 function search(value='',scope=0){
@@ -306,7 +301,7 @@ function search(value='',scope=0){
    let pos=0
    function more(){
     for(const [b,c,v,j,a,t,k] of results.slice(pos,pos+35)){
-     const label=ref(b,c,v)+(j>=0?' · Comentario · p. '+S[j][0]:'')
+     const label=ref(b,c,v)+(j>=0?' · Comentario':'')
      const result=btn(label+'\n'+(k>48?'…':'')+t.slice(Math.max(0,k-48),k+q.length+85)+(k+q.length+85<t.length?'…':''),()=>go(b,c,v,j<0?1:2,j,a),'item')
      out.append(result)
     }
@@ -383,7 +378,7 @@ let offline=location.protocol==='file:'?'Lectura local. Conserva todos los archi
 if(location.protocol!=='file:'){
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(async reg=>{
   const list=await caches.keys()
-  offline=list.includes('biblia-comentada:'+reg.scope+':pdf-only-v1')?'Los 73 libros, el comentario y el PDF están disponibles sin conexión.':'Actualización pendiente.'
+  offline=list.includes('biblia-comentada:'+reg.scope+':lectura-v2')?'Los 73 libros y el comentario están disponibles sin conexión.':'Actualización pendiente.'
  }).catch(()=>offline='No se pudo preparar el acceso sin conexión.')
  else offline='Para instalar la aplicación usa HTTPS o localhost.'
 }
